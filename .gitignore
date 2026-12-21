@@ -1,0 +1,11 @@
+iso/
+*.iso
+*.qcow2
+*.img
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.retry
+.DS_Store
