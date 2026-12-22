@@ -51,3 +51,15 @@ las VMs entre si en capa 2, asi que el trafico entre nodos y entre VMs se enruta
 6. ansible/: ansible-playbook site-vms.yml; para actualizar nodos, ansible-playbook rolling-update.yml.
 
 El token (terraform.tfvars) y el estado de Terraform no se suben al repositorio.
+
+## Laboratorio 2: alta disponibilidad
+
+Equivalente a un cluster de conmutacion por error de Hyper-V: si un nodo cae, sus VMs arrancan solas en el otro.
+
+- [x] Almacenamiento compartido: NFS servido desde el Mac (`mac-nfs`)
+- [x] Testigo de quorum: QDevice en la VM `qdev` (192.168.64.9), 3 votos
+- [x] HA declarada en Terraform (`terraform/ha.tf`)
+- [x] Caida forzada de pve1: web1 recuperada en pve2 en unos 3,5 min, 0 errores en el servicio
+- [x] Failback controlado con Terraform (migracion en caliente)
+
+Detalle completo en `docs/ha.md`.

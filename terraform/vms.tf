@@ -11,7 +11,7 @@ resource "proxmox_virtual_environment_vm" "web" {
   clone {
     vm_id        = var.template_id
     node_name    = var.template_node
-    datastore_id = "local"
+    datastore_id = var.datastore
     full         = true
   }
 
@@ -34,7 +34,7 @@ resource "proxmox_virtual_environment_vm" "web" {
 
   initialization {
     interface    = "scsi1" # la maquina ARM 'virt' no tiene IDE
-    datastore_id = "local"
+    datastore_id = var.datastore
 
     ip_config {
       ipv4 {

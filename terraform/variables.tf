@@ -43,8 +43,14 @@ variable "vms" {
     role  = optional(string, "web")
   }))
   default = {
-    lb1  = { node = "pve1", vm_id = 200, ip = "192.168.64.200", role = "lb" }
-    web1 = { node = "pve2", vm_id = 201, ip = "192.168.64.201" }
+    lb1  = { node = "pve2", vm_id = 200, ip = "192.168.64.200", role = "lb" }
+    web1 = { node = "pve1", vm_id = 201, ip = "192.168.64.201" }
     web2 = { node = "pve2", vm_id = 202, ip = "192.168.64.202" }
   }
+}
+
+variable "datastore" {
+  description = "Almacenamiento de las VMs (compartido para HA)"
+  type        = string
+  default     = "mac-nfs"
 }
