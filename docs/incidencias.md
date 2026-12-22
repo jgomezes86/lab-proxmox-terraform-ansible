@@ -88,3 +88,34 @@
 
 - **Sintoma:** errores como `git: orden no encontrada` o `pvecm: command not found`.
 - **Leccion:** mirar el prompt antes de pegar: `jorge@MacBook...` (Mac), `root@pve1`, `root@pve2`.
+
+## 10. Configuracion necesaria para VMs ARM en Proxmox
+
+- Imagen: `debian-13-genericcloud-arm64.qcow2` importada con `import-from`.
+- Firmware UEFI obligatorio: `--bios ovmf --efidisk0 local:1,efitype=4m`.
+- La maquina ARM `virt` no tiene IDE: el disco de cloud-init va en `scsi1` (en Terraform: `initialization { interface = "scsi1" }`).
+- Consola: `--serial0 socket --vga serial0`.
+- La imagen no trae `qemu-guest-agent`: en Terraform `agent { enabled = false }` y `stop_on_destroy = true`.
+- Las VMs usan `vmbr0` directamente: la red de UTM les da DHCP, DNS e Internet.
+
+## 11. Clave SSH no aplicada en una VM ya arrancada
+
+- **Sintoma:** `Permission denied (publickey)` tras `qm set --sshkeys` en una VM que ya habia arrancado.
+- **Causa:** la clave no llego a la configuracion de cloud-init (`qm cloudinit dump <id> user` no la mostraba).
+  Ademas, las imagenes cloud de Debian no permiten SSH con contrasena.
+- **Solucion:** crear la plantilla sin arrancarla nunca y con `--ciuser` y `--sshkeys` desde el principio.
+  Comprobar siempre con `qm cloudinit dump <id> user` antes de convertirla en plantilla.
+
+## 12. grep sobre la salida de Terraform
+
+- **Sintoma:** `terraform plan | grep '^Plan:'` no encontraba nada y el `apply` encadenado con `&&` no se ejecutaba.
+- **Causa:** Terraform colorea la salida con codigos ANSI.
+- **Solucion:** usar `-no-color` al filtrar la salida.
+
+## 13. VM recien creada en pve2 sin respuesta (No route to host)
+
+- **Sintoma:** justo tras el `apply`, `web1` respondia por SSH y `web2` no.
+- **Causa:** la plantilla esta en almacenamiento local de pve1; el provider clona en pve1, migra a pve2 y arranca,
+  lo que tarda mas. No era un fallo de red.
+- **Diagnostico:** `tcpdump -eni vmbr0 "ether host <MAC>"` en pve2 mostro trafico NTP y ARP de la VM.
+- **Leccion:** esperar uno o dos minutos antes de dar por fallida una VM recien migrada.

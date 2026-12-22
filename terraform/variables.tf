@@ -9,3 +9,40 @@ variable "pve_api_token" {
   type        = string
   sensitive   = true
 }
+
+variable "template_id" {
+  description = "ID de la plantilla cloud-init"
+  type        = number
+  default     = 9000
+}
+
+variable "template_node" {
+  description = "Nodo donde esta la plantilla"
+  type        = string
+  default     = "pve1"
+}
+
+variable "gateway" {
+  description = "Gateway y DNS de la red de UTM"
+  type        = string
+  default     = "192.168.64.1"
+}
+
+variable "ssh_public_key" {
+  description = "Ruta a la clave publica SSH"
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}
+
+variable "vms" {
+  description = "VMs a desplegar: nodo, ID e IP fija"
+  type = map(object({
+    node  = string
+    vm_id = number
+    ip    = string
+  }))
+  default = {
+    web1 = { node = "pve1", vm_id = 201, ip = "192.168.64.201" }
+    web2 = { node = "pve2", vm_id = 202, ip = "192.168.64.202" }
+  }
+}
