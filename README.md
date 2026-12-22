@@ -30,3 +30,12 @@ Red: red compartida (NAT) de UTM `192.168.64.0/24`, gateway y DNS `192.168.64.1`
 
 - `scripts/instalar-pve.sh`: instala Proxmox VE sobre Debian 13 arm64 en dos fases
 - `docs/incidencias.md`: problemas encontrados durante el montaje y su solucion
+
+## Estado
+
+- [x] pve1 y pve2 instalados (Proxmox VE 9.3 sobre Debian 13 arm64)
+- [x] Cluster `lab-cluster` de 2 nodos con quorum
+- [ ] Terraform: despliegue de VMs
+- [ ] Migracion de VMs entre nodos
+- [ ] Actualizacion progresiva con Ansible
+- [ ] Balanceador HAProxy

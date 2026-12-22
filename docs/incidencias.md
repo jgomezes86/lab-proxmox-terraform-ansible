@@ -63,3 +63,28 @@
             bridge-ports enp0s1
             bridge-stp off
             bridge-fd 0
+
+## 7. Script borrado de /tmp tras reiniciar
+
+- **Sintoma:** en la fase 2, `bash /tmp/instalar-pve.sh` -> "No existe el fichero".
+- **Causa:** `/tmp` se vacia en cada arranque.
+- **Solucion:** copiar el script al home del usuario (`scp ... jorge@IP:~/`). El marcador de fase esta en `/root`, asi que no se pierde.
+
+## 8. Los nodos no se ven entre si (aislamiento en la red compartida de UTM)
+
+- **Sintoma:** `pvecm add 192.168.64.3` -> `500 Can't connect to 192.168.64.3:8006 (No route to host)`.
+  Cada nodo llega al gateway `192.168.64.1` y el Mac llega a los dos, pero el ARP entre nodos sale `FAILED`.
+- **Causa:** la red compartida (NAT) de Apple Virtualization en UTM aisla las VMs entre si en capa 2;
+  cada VM solo ve al Mac.
+- **Solucion:** enrutar el trafico entre nodos a traves del Mac con rutas /32 (el ping pasa a `ttl=63`):
+  - pve1: `post-up ip route replace 192.168.64.5/32 via 192.168.64.1`
+  - pve2: `post-up ip route replace 192.168.64.3/32 via 192.168.64.1`
+  Las rutas se anaden dentro del bloque `vmbr0` de `/etc/network/interfaces` para que sobrevivan al reinicio.
+- **Nota:** hacen falta las dos rutas a la vez; con solo una, el ping falla porque la respuesta no sabe volver.
+- **Impacto:** corosync (knet, unicast UDP) funciona enrutado. Para la red de las VMs de prueba entre nodos
+  habra que usar una red superpuesta (SDN VXLAN) en lugar de un puente plano.
+
+## 9. Comandos ejecutados en la terminal equivocada
+
+- **Sintoma:** errores como `git: orden no encontrada` o `pvecm: command not found`.
+- **Leccion:** mirar el prompt antes de pegar: `jorge@MacBook...` (Mac), `root@pve1`, `root@pve2`.
