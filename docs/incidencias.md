@@ -160,3 +160,12 @@
   HAProxy saco a web1 en unos 4 s (`check inter 2s fall 2`) y lo reincorporo 4 s despues de volver (`rise 2`).
 - Con `retries 2` y `option redispatch`: **0 errores**; la peticion se reintenta en otro servidor.
 - Panel de estadisticas: http://192.168.64.200:8404
+
+## 16. Secreto del token de API pegado en un sitio no seguro
+
+- **Sintoma:** el `value` del token `terraform@pve!tf` (secreto de un usuario Administrator) quedo pegado en un chat.
+- **Solucion:** regenerarlo y mostrar solo el secreto nuevo, sin compartirlo:
+  `pveum user token remove terraform@pve tf && pveum user token add terraform@pve tf --privsep 0`.
+- El secreto se guarda solo en `terraform/terraform.tfvars` (excluido en `.gitignore`, permisos 600) y en el gestor
+  de contrasenas. En el repositorio solo va `terraform.tfvars.example`.
+- **Leccion:** aunque sea un laboratorio, los secretos se tratan como en produccion.

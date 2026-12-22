@@ -16,9 +16,12 @@ un balanceador HAProxy. Incluye la documentacion de cada problema encontrado y s
 |---------|------|----|---------|
 | pve1 | - | 192.168.64.3 | Nodo Proxmox |
 | pve2 | - | 192.168.64.5 | Nodo Proxmox |
-| lb1 | pve1 | 192.168.64.200 | HAProxy (:80, estadisticas :8404) |
-| web1 | pve2 | 192.168.64.201 | nginx |
+| qdev | - | 192.168.64.9 | Testigo de quorum (QDevice, laboratorio 2) |
+| lb1 | pve2 | 192.168.64.200 | HAProxy (:80, estadisticas :8404) |
+| web1 | pve1 | 192.168.64.201 | nginx |
 | web2 | pve2 | 192.168.64.202 | nginx |
+
+Reparto final tras el laboratorio 2. Discos de las VMs en el NFS del Mac (`mac-nfs`).
 
 Red: NAT compartida de UTM 192.168.64.0/24, gateway y DNS 192.168.64.1 (el Mac). La red de UTM aisla
 las VMs entre si en capa 2, asi que el trafico entre nodos y entre VMs se enruta por el Mac con rutas /32.
@@ -34,11 +37,15 @@ las VMs entre si en capa 2, asi que el trafico entre nodos y entre VMs se enruta
 ## Estructura
 
     scripts/instalar-pve.sh            Instala Proxmox VE sobre Debian 13 arm64 (dos fases)
-    terraform/                         Provider, variables y VMs (lb1, web1, web2)
+    scripts/crear-plantilla.sh         Crea la plantilla ARM cloud-init 9000
+    terraform/vms.tf                   VMs lb1, web1 y web2 (clonadas de la plantilla)
+    terraform/ha.tf                    Recursos de HA de las VMs
+    terraform/variables.tf             Nodos, IPs, roles y almacenamiento (datastore)
     ansible/repos-no-subscription.yml  Desactiva los repos enterprise
     ansible/rolling-update.yml         Actualizacion progresiva de los nodos
     ansible/site-vms.yml               Rutas entre VMs, nginx y HAProxy
-    docs/incidencias.md                Problemas encontrados, causas y soluciones
+    docs/incidencias.md                Problemas encontrados, causas y soluciones (laboratorio 1)
+    docs/ha.md                         Laboratorio 2: NFS, QDevice, HA, prueba de caida y failback
     docs/rolling-update-*.log          Ejecuciones reales del playbook
 
 ## Como reproducirlo
@@ -46,8 +53,9 @@ las VMs entre si en capa 2, asi que el trafico entre nodos y entre VMs se enruta
 1. Dos VMs en UTM con Apple Virtualization (5 GB, 2 vCPU, 40 GB) con Debian 13 arm64.
 2. En cada nodo, como root: instalar-pve.sh <nombre> <ip>, reiniciar y repetir (fase 2).
 3. Rutas /32 entre nodos (incidencia 8) y cluster con pvecm create / pvecm add.
-4. Token de API terraform@pve!tf y plantilla 9000 (incidencias 10 y 11).
+4. Token de API terraform@pve!tf (incidencia 16) y plantilla: scripts/crear-plantilla.sh (incidencias 10 y 11).
 5. terraform/: copiar terraform.tfvars.example a terraform.tfvars con el token y terraform apply.
+   Sin NFS (solo laboratorio 1), usar `-var datastore=local` y quitar `ha.tf`.
 6. ansible/: ansible-playbook site-vms.yml; para actualizar nodos, ansible-playbook rolling-update.yml.
 
 El token (terraform.tfvars) y el estado de Terraform no se suben al repositorio.
@@ -62,4 +70,11 @@ Equivalente a un cluster de conmutacion por error de Hyper-V: si un nodo cae, su
 - [x] Caida forzada de pve1: web1 recuperada en pve2 en unos 3,5 min, 0 errores en el servicio
 - [x] Failback controlado con Terraform (migracion en caliente)
 
-Detalle completo en `docs/ha.md`.
+Para reproducirlo: NFS en el Mac, VM qdev y `pvecm qdevice setup` (fases 1 y 2 de `docs/ha.md`);
+despues `terraform apply` con `datastore = "mac-nfs"` (valor por defecto) y `ansible-playbook site-vms.yml`.
+
+Detalle completo, incluida la cronologia de la caida y como apagar y arrancar el entorno, en `docs/ha.md`.
+
+## Estado
+
+Entorno desmontado el 22/12/2026 tras subir todo a este repositorio (ver final de `docs/ha.md`).
