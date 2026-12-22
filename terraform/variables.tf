@@ -42,7 +42,7 @@ variable "vms" {
     ip    = string
   }))
   default = {
-    web1 = { node = "pve1", vm_id = 201, ip = "192.168.64.201" }
+    web1 = { node = "pve2", vm_id = 201, ip = "192.168.64.201" }
     web2 = { node = "pve2", vm_id = 202, ip = "192.168.64.202" }
   }
 }

@@ -119,3 +119,10 @@
   lo que tarda mas. No era un fallo de red.
 - **Diagnostico:** `tcpdump -eni vmbr0 "ether host <MAC>"` en pve2 mostro trafico NTP y ARP de la VM.
 - **Leccion:** esperar uno o dos minutos antes de dar por fallida una VM recien migrada.
+
+## Prueba: migracion en caliente de web1 (pve1 -> pve2) con Terraform
+
+- Cambio: `web1 = { node = "pve2", ... }` en `variables.tf`, con `migrate = true` en el recurso.
+- Plan: `0 to add, 1 to change, 0 to destroy` (`node_name: "pve1" -> "pve2"`).
+- Resultado: `apply` en 16,5 s; corte de unos 3 s (3 pings perdidos); uptime de la VM intacto (sin reinicio).
+- Sin `migrate = true`, el cambio de nodo destruiria y recrearia la VM.

@@ -36,6 +36,6 @@ Red: red compartida (NAT) de UTM `192.168.64.0/24`, gateway y DNS `192.168.64.1`
 - [x] pve1 y pve2 instalados (Proxmox VE 9.3 sobre Debian 13 arm64)
 - [x] Cluster `lab-cluster` de 2 nodos con quorum
 - [x] Terraform: despliegue de VMs (web1 en pve1, web2 en pve2)
-- [ ] Migracion de VMs entre nodos
+- [x] Migracion de VMs entre nodos (en caliente, ~3 s de corte)
 - [ ] Actualizacion progresiva con Ansible
 - [ ] Balanceador HAProxy
