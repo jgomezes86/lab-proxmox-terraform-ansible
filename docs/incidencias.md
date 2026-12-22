@@ -126,3 +126,22 @@
 - Plan: `0 to add, 1 to change, 0 to destroy` (`node_name: "pve1" -> "pve2"`).
 - Resultado: `apply` en 16,5 s; corte de unos 3 s (3 pings perdidos); uptime de la VM intacto (sin reinicio).
 - Sin `migrate = true`, el cambio de nodo destruiria y recrearia la VM.
+
+## 14. Repositorio enterprise activo tras instalar proxmox-ve
+
+- **Sintoma:** el playbook fallo en `apt update`: `401 Unauthorized` en `enterprise.proxmox.com`.
+- **Causa:** `proxmox-ve` anade `pve-enterprise.sources`, que exige suscripcion.
+- **Solucion:** `ansible/repos-no-subscription.yml` marca `Enabled: false` en los repos enterprise.
+  Se importa al principio de `rolling-update.yml`.
+- **Nota:** `any_errors_fatal: true` detuvo el playbook en pve1 sin cambios y sin tocar pve2.
+
+## Prueba: actualizacion progresiva con Ansible (rolling-update.yml)
+
+- Un nodo cada vez (`serial: 1`): comprobar quorum, evacuar VMs al otro nodo en caliente, `apt full-upgrade`,
+  reiniciar, esperar quorum y devolver las VMs.
+- Resultado: 2 min 34 s en total, `failed=0` en ambos nodos.
+  - pve1: kernel 7.0.14-31 -> 7.0.14-36, sin VMs que mover.
+  - pve2: actualizado y reiniciado; web1 y web2 migradas a pve1 y devueltas.
+- web1 y web2 mantuvieron 25 min de uptime: no se reiniciaron.
+- Al devolver las VMs a su nodo, Terraform no detecta drift (`terraform plan` sin cambios).
+- Log completo en `docs/rolling-update-*.log`.

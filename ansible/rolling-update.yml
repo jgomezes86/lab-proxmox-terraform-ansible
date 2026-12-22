@@ -1,0 +1,60 @@
+- ansible.builtin.import_playbook: repos-no-subscription.yml
+
+- name: Actualizacion progresiva de nodos Proxmox
+  hosts: pve
+  serial: 1                # un nodo cada vez
+  any_errors_fatal: true   # si un nodo falla, no se toca el siguiente
+  tasks:
+    - name: Comprobar que el cluster tiene quorum
+      ansible.builtin.command: pvecm status
+      register: quorum
+      changed_when: false
+      failed_when: quorum.stdout is not search('Quorate:\s+Yes')
+
+    - name: Listar VMs en ejecucion en este nodo
+      ansible.builtin.shell: |
+        qm list | awk '$3=="running" {print $1}'
+      register: vms
+      changed_when: false
+
+    - name: Evacuar VMs a {{ peer }} (migracion en caliente)
+      ansible.builtin.command: "qm migrate {{ item }} {{ peer }} --online --with-local-disks"
+      loop: "{{ vms.stdout_lines }}"
+
+    - name: Kernel antes de actualizar
+      ansible.builtin.command: uname -r
+      register: kernel_antes
+      changed_when: false
+
+    - name: Actualizar paquetes (apt full-upgrade)
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+      register: upgrade
+
+    - name: Reiniciar el nodo si hubo cambios
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+      when: upgrade is changed
+
+    - name: Esperar a que el cluster recupere el quorum
+      ansible.builtin.command: pvecm status
+      register: quorum2
+      until: quorum2.stdout is search('Quorate:\s+Yes')
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: Devolver las VMs a {{ inventory_hostname }}
+      ansible.builtin.command: "qm migrate {{ item }} {{ inventory_hostname }} --online --with-local-disks"
+      delegate_to: "{{ peer }}"
+      loop: "{{ vms.stdout_lines }}"
+
+    - name: Kernel despues de actualizar
+      ansible.builtin.command: uname -r
+      register: kernel_despues
+      changed_when: false
+
+    - name: Resumen
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ kernel_antes.stdout }} -> {{ kernel_despues.stdout }}, VMs movidas: {{ vms.stdout_lines }}"

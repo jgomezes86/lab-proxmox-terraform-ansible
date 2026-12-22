@@ -1,0 +1,49 @@
+/opt/homebrew/Cellar/ansible/15.1.0/libexec/lib/python3.15/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Actualizacion progresiva de nodos Proxmox] *******************************
+
+TASK [Gathering Facts] *********************************************************
+[WARNING]: Host 'pve1' is using the discovered Python interpreter at '/usr/bin/python3.13', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.22/reference_appendices/interpreter_discovery.html for more information.
+ok: [pve1]
+
+TASK [Comprobar que el cluster tiene quorum] ***********************************
+ok: [pve1]
+
+TASK [Listar VMs en ejecucion en este nodo] ************************************
+ok: [pve1]
+
+TASK [Evacuar VMs a pve2 (migracion en caliente)] ******************************
+skipping: [pve1]
+
+TASK [Kernel antes de actualizar] **********************************************
+ok: [pve1]
+
+TASK [Actualizar paquetes (apt full-upgrade)] **********************************
+[WARNING]: Failed to update cache after 1 retries due to E:Failed to fetch https://enterprise.proxmox.com/debian/pve/dists/trixie/InRelease  401  Unauthorized [IP: 51.91.38.34 443], E:The repository 'https://enterprise.proxmox.com/debian/pve trixie InRelease' is not signed., retrying
+[WARNING]: Sleeping for 2 seconds, before attempting to refresh the cache again
+[WARNING]: Failed to update cache after 2 retries due to E:Failed to fetch https://enterprise.proxmox.com/debian/pve/dists/trixie/InRelease  401  Unauthorized [IP: 51.91.38.34 443], E:The repository 'https://enterprise.proxmox.com/debian/pve trixie InRelease' is not signed., retrying
+[WARNING]: Sleeping for 3 seconds, before attempting to refresh the cache again
+[WARNING]: Failed to update cache after 3 retries due to E:Failed to fetch https://enterprise.proxmox.com/debian/pve/dists/trixie/InRelease  401  Unauthorized [IP: 51.91.38.34 443], E:The repository 'https://enterprise.proxmox.com/debian/pve trixie InRelease' is not signed., retrying
+[WARNING]: Sleeping for 5 seconds, before attempting to refresh the cache again
+[WARNING]: Failed to update cache after 4 retries due to E:Failed to fetch https://enterprise.proxmox.com/debian/pve/dists/trixie/InRelease  401  Unauthorized [IP: 51.91.38.34 443], E:The repository 'https://enterprise.proxmox.com/debian/pve trixie InRelease' is not signed., retrying
+[WARNING]: Sleeping for 9 seconds, before attempting to refresh the cache again
+[WARNING]: Failed to update cache after 5 retries due to E:Failed to fetch https://enterprise.proxmox.com/debian/pve/dists/trixie/InRelease  401  Unauthorized [IP: 51.91.38.34 443], E:The repository 'https://enterprise.proxmox.com/debian/pve trixie InRelease' is not signed., retrying
+[WARNING]: Sleeping for 13 seconds, before attempting to refresh the cache again
+[ERROR]: Task failed: Module failed: Failed to update apt cache after 5 retries: E:Failed to fetch https://enterprise.proxmox.com/debian/pve/dists/trixie/InRelease  401  Unauthorized [IP: 51.91.38.34 443], E:The repository 'https://enterprise.proxmox.com/debian/pve trixie InRelease' is not signed.
+Origin: /Users/jorge/lab-proxmox/ansible/rolling-update.yml:27:7
+
+25       changed_when: false
+26
+27     - name: Actualizar paquetes (apt full-upgrade)
+         ^ column 7
+
+fatal: [pve1]: FAILED! => 
+    changed: false
+    msg: 'Failed to update apt cache after 5 retries: E:Failed to fetch https://enterprise.proxmox.com/debian/pve/dists/trixie/InRelease  401  Unauthorized
+        [IP: 51.91.38.34 443], E:The repository ''https://enterprise.proxmox.com/debian/pve
+        trixie InRelease'' is not signed.'
+
+PLAY RECAP *********************************************************************
+pve1                       : ok=4    changed=0    unreachable=0    failed=1    skipped=1    rescued=0    ignored=0   
+

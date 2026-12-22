@@ -37,5 +37,5 @@ Red: red compartida (NAT) de UTM `192.168.64.0/24`, gateway y DNS `192.168.64.1`
 - [x] Cluster `lab-cluster` de 2 nodos con quorum
 - [x] Terraform: despliegue de VMs (web1 en pve1, web2 en pve2)
 - [x] Migracion de VMs entre nodos (en caliente, ~3 s de corte)
-- [ ] Actualizacion progresiva con Ansible
+- [x] Actualizacion progresiva con Ansible (sin reinicio de VMs)
 - [ ] Balanceador HAProxy

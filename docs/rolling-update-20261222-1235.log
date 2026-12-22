@@ -1,0 +1,101 @@
+/opt/homebrew/Cellar/ansible/15.1.0/libexec/lib/python3.15/site-packages/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [Desactivar repositorios enterprise (sin suscripcion)] ********************
+
+TASK [Gathering Facts] *********************************************************
+ok: [pve1]
+ok: [pve2]
+
+TASK [Buscar ficheros de repositorios enterprise] ******************************
+ok: [pve1]
+ok: [pve2]
+
+TASK [Marcarlos como Enabled false] ********************************************
+ok: [pve1] => (item=/etc/apt/sources.list.d/pve-enterprise.sources)
+ok: [pve2] => (item=/etc/apt/sources.list.d/pve-enterprise.sources)
+
+TASK [Comprobar que apt update funciona] ***************************************
+ok: [pve2]
+ok: [pve1]
+
+PLAY [Actualizacion progresiva de nodos Proxmox] *******************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [pve1]
+
+TASK [Comprobar que el cluster tiene quorum] ***********************************
+ok: [pve1]
+
+TASK [Listar VMs en ejecucion en este nodo] ************************************
+ok: [pve1]
+
+TASK [Evacuar VMs a pve2 (migracion en caliente)] ******************************
+skipping: [pve1]
+
+TASK [Kernel antes de actualizar] **********************************************
+ok: [pve1]
+
+TASK [Actualizar paquetes (apt full-upgrade)] **********************************
+changed: [pve1]
+
+TASK [Reiniciar el nodo si hubo cambios] ***************************************
+changed: [pve1]
+
+TASK [Esperar a que el cluster recupere el quorum] *****************************
+FAILED - RETRYING: [pve1]: Esperar a que el cluster recupere el quorum (29 retries left).
+ok: [pve1]
+
+TASK [Devolver las VMs a pve1] *************************************************
+skipping: [pve1]
+
+TASK [Kernel despues de actualizar] ********************************************
+ok: [pve1]
+
+TASK [Resumen] *****************************************************************
+ok: [pve1] => 
+    msg: 'pve1: 7.0.14-31-pve -> 7.0.14-36-pve, VMs movidas: []'
+
+PLAY [Actualizacion progresiva de nodos Proxmox] *******************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [pve2]
+
+TASK [Comprobar que el cluster tiene quorum] ***********************************
+ok: [pve2]
+
+TASK [Listar VMs en ejecucion en este nodo] ************************************
+ok: [pve2]
+
+TASK [Evacuar VMs a pve2 (migracion en caliente)] ******************************
+changed: [pve2] => (item=201)
+changed: [pve2] => (item=202)
+
+TASK [Kernel antes de actualizar] **********************************************
+ok: [pve2]
+
+TASK [Actualizar paquetes (apt full-upgrade)] **********************************
+changed: [pve2]
+
+TASK [Reiniciar el nodo si hubo cambios] ***************************************
+changed: [pve2]
+
+TASK [Esperar a que el cluster recupere el quorum] *****************************
+FAILED - RETRYING: [pve2]: Esperar a que el cluster recupere el quorum (29 retries left).
+ok: [pve2]
+
+TASK [Devolver las VMs a pve1] *************************************************
+changed: [pve2 -> pve1(192.168.64.3)] => (item=201)
+changed: [pve2 -> pve1] => (item=202)
+
+TASK [Kernel despues de actualizar] ********************************************
+ok: [pve2]
+
+TASK [Resumen] *****************************************************************
+ok: [pve2] => 
+    msg: 'pve2: 7.0.14-36-pve -> 7.0.14-36-pve, VMs movidas: [''201'', ''202'']'
+
+PLAY RECAP *********************************************************************
+pve1                       : ok=13   changed=2    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+pve2                       : ok=15   changed=4    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

@@ -1,0 +1,22 @@
+- name: Desactivar repositorios enterprise (sin suscripcion)
+  hosts: pve
+  tasks:
+    - name: Buscar ficheros de repositorios enterprise
+      ansible.builtin.find:
+        paths: /etc/apt/sources.list.d
+        patterns: "pve-enterprise.sources,ceph.sources"
+      register: enterprise
+
+    - name: Marcarlos como Enabled false
+      ansible.builtin.lineinfile:
+        path: "{{ item.path }}"
+        regexp: '^Enabled:'
+        line: 'Enabled: false'
+      loop: "{{ enterprise.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Comprobar que apt update funciona
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
