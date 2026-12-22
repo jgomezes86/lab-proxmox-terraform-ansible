@@ -145,3 +145,18 @@
 - web1 y web2 mantuvieron 25 min de uptime: no se reiniciaron.
 - Al devolver las VMs a su nodo, Terraform no detecta drift (`terraform plan` sin cambios).
 - Log completo en `docs/rolling-update-*.log`.
+
+## 15. Las VMs de distintos nodos no se ven entre si
+
+- **Sintoma:** desde lb1 (pve1) no habia ping a web1 (pve2).
+- **Causa:** el mismo aislamiento de capa 2 de la red de UTM que afectaba a los nodos (incidencia 8).
+- **Solucion:** `ansible/site-vms.yml` crea en cada VM el servicio systemd `lab-routes` con rutas /32
+  hacia las demas VMs via `192.168.64.1` (el Mac). Funciona sea cual sea el nodo de cada VM, tambien tras migrar.
+
+## Prueba: balanceo y failover con HAProxy
+
+- Round robin perfecto entre web1 y web2 desde el Mac (`curl http://192.168.64.200`).
+- Caida de nginx en web1 (sin `option redispatch`): 1 peticion con error justo en la caida;
+  HAProxy saco a web1 en unos 4 s (`check inter 2s fall 2`) y lo reincorporo 4 s despues de volver (`rise 2`).
+- Con `retries 2` y `option redispatch`: **0 errores**; la peticion se reintenta en otro servidor.
+- Panel de estadisticas: http://192.168.64.200:8404

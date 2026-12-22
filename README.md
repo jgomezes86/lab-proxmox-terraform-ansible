@@ -1,41 +1,53 @@
 # Laboratorio Proxmox VE + Terraform + Ansible en Mac Apple Silicon
 
-Laboratorio local para practicar automatizacion de infraestructura sobre un cluster Proxmox VE
-virtualizado en un MacBook Air M5 (16 GB, macOS 27).
+Cluster Proxmox VE de 2 nodos virtualizado en un MacBook Air M5 (16 GB), gestionado como codigo:
+Terraform despliega y migra las VMs, y Ansible actualiza los nodos sin cortar el servicio y configura
+un balanceador HAProxy. Incluye la documentacion de cada problema encontrado y su solucion.
 
 ## Arquitectura
 
 | Capa | Componente | Detalle |
 |------|------------|---------|
-| L0 | macOS + UTM | Backend Apple Virtualization (necesario para virtualizacion anidada) |
-| L1 | pve1, pve2 | Debian 13 arm64 + Proxmox VE 9.3 (kernel 7.0 pve), 5 GB RAM, 2 vCPU, 40 GB |
-| L2 | VMs de prueba | Debian arm64 con KVM, creadas por Terraform |
+| L0 | macOS + UTM | Backend Apple Virtualization (virtualizacion anidada) |
+| L1 | pve1, pve2 | Debian 13 arm64 + Proxmox VE 9.3, cluster lab-cluster |
+| L2 | lb1, web1, web2 | Debian 13 arm64 cloud-init, creadas por Terraform |
 
-Red: red compartida (NAT) de UTM `192.168.64.0/24`, gateway y DNS `192.168.64.1`.
+| Maquina | Nodo | IP | Funcion |
+|---------|------|----|---------|
+| pve1 | - | 192.168.64.3 | Nodo Proxmox |
+| pve2 | - | 192.168.64.5 | Nodo Proxmox |
+| lb1 | pve1 | 192.168.64.200 | HAProxy (:80, estadisticas :8404) |
+| web1 | pve2 | 192.168.64.201 | nginx |
+| web2 | pve2 | 192.168.64.202 | nginx |
 
-| Nodo | IP | Web |
-|------|----|-----|
-| pve1 | 192.168.64.3 | https://192.168.64.3:8006 |
-| pve2 | 192.168.64.5 | https://192.168.64.5:8006 |
+Red: NAT compartida de UTM 192.168.64.0/24, gateway y DNS 192.168.64.1 (el Mac). La red de UTM aisla
+las VMs entre si en capa 2, asi que el trafico entre nodos y entre VMs se enruta por el Mac con rutas /32.
 
-## Objetivos
+## Resultados
 
-1. Cluster Proxmox de 2 nodos
-2. Despliegue de VMs con Terraform (provider `bpg/proxmox`)
-3. Migracion de VMs entre nodos (`migrate = true`)
-4. Actualizacion progresiva de nodos con Ansible
-5. Balanceador HAProxy delante de las VMs
+- [x] Cluster Proxmox de 2 nodos con quorum
+- [x] Despliegue de VMs con Terraform (provider bpg/proxmox, plantilla ARM cloud-init)
+- [x] Migracion en caliente con Terraform (migrate = true): unos 3 s de corte, sin reinicio de la VM
+- [x] Actualizacion progresiva con Ansible: un nodo cada vez, evacuando VMs, sin reiniciar las VMs
+- [x] Balanceador HAProxy con failover sin errores (option redispatch)
 
-## Contenido
+## Estructura
 
-- `scripts/instalar-pve.sh`: instala Proxmox VE sobre Debian 13 arm64 en dos fases
-- `docs/incidencias.md`: problemas encontrados durante el montaje y su solucion
+    scripts/instalar-pve.sh            Instala Proxmox VE sobre Debian 13 arm64 (dos fases)
+    terraform/                         Provider, variables y VMs (lb1, web1, web2)
+    ansible/repos-no-subscription.yml  Desactiva los repos enterprise
+    ansible/rolling-update.yml         Actualizacion progresiva de los nodos
+    ansible/site-vms.yml               Rutas entre VMs, nginx y HAProxy
+    docs/incidencias.md                Problemas encontrados, causas y soluciones
+    docs/rolling-update-*.log          Ejecuciones reales del playbook
 
-## Estado
+## Como reproducirlo
 
-- [x] pve1 y pve2 instalados (Proxmox VE 9.3 sobre Debian 13 arm64)
-- [x] Cluster `lab-cluster` de 2 nodos con quorum
-- [x] Terraform: despliegue de VMs (web1 en pve1, web2 en pve2)
-- [x] Migracion de VMs entre nodos (en caliente, ~3 s de corte)
-- [x] Actualizacion progresiva con Ansible (sin reinicio de VMs)
-- [ ] Balanceador HAProxy
+1. Dos VMs en UTM con Apple Virtualization (5 GB, 2 vCPU, 40 GB) con Debian 13 arm64.
+2. En cada nodo, como root: instalar-pve.sh <nombre> <ip>, reiniciar y repetir (fase 2).
+3. Rutas /32 entre nodos (incidencia 8) y cluster con pvecm create / pvecm add.
+4. Token de API terraform@pve!tf y plantilla 9000 (incidencias 10 y 11).
+5. terraform/: copiar terraform.tfvars.example a terraform.tfvars con el token y terraform apply.
+6. ansible/: ansible-playbook site-vms.yml; para actualizar nodos, ansible-playbook rolling-update.yml.
+
+El token (terraform.tfvars) y el estado de Terraform no se suben al repositorio.

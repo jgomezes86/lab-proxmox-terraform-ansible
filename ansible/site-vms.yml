@@ -1,0 +1,108 @@
+- name: Rutas /32 entre VMs a traves del Mac (la red de UTM aisla los nodos entre si)
+  hosts: vms
+  tasks:
+    - name: Servicio systemd con las rutas a las demas VMs
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/lab-routes.service
+        content: |
+          [Unit]
+          Description=Rutas /32 entre VMs del laboratorio via el Mac
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          RemainAfterExit=true
+          {% for h in groups['vms'] if h != inventory_hostname %}
+          ExecStart=/usr/sbin/ip route replace {{ hostvars[h].ansible_host }}/32 via {{ gateway }}
+          {% endfor %}
+
+          [Install]
+          WantedBy=multi-user.target
+      register: rutas
+
+    - name: Activar y aplicar las rutas
+      ansible.builtin.systemd:
+        name: lab-routes
+        daemon_reload: true
+        enabled: true
+        state: "{{ 'restarted' if rutas is changed else 'started' }}"
+
+- name: Servidores web
+  hosts: web
+  tasks:
+    - name: Instalar nginx
+      ansible.builtin.apt:
+        name: nginx
+        update_cache: true
+
+    - name: Pagina que identifica al servidor
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: "Respuesta de {{ inventory_hostname }} ({{ ansible_host }})\n"
+
+    - name: nginx arrancado
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+- name: Balanceador HAProxy
+  hosts: lb
+  tasks:
+    - name: Instalar haproxy
+      ansible.builtin.apt:
+        name: haproxy
+        update_cache: true
+
+    - name: Configuracion de haproxy
+      ansible.builtin.copy:
+        dest: /etc/haproxy/haproxy.cfg
+        validate: haproxy -c -f %s
+        content: |
+          global
+              log /dev/log local0
+              maxconn 2000
+              user haproxy
+              group haproxy
+              daemon
+
+          defaults
+              log global
+              mode http
+              option httplog
+              timeout connect 5s
+              timeout client 30s
+              timeout server 30s
+              retries 2
+              option redispatch
+
+          frontend web_in
+              bind *:80
+              default_backend web_servers
+
+          backend web_servers
+              balance roundrobin
+              option httpchk GET /
+          {% for h in groups['web'] %}
+              server {{ h }} {{ hostvars[h].ansible_host }}:80 check inter 2s fall 2 rise 2
+          {% endfor %}
+
+          listen stats
+              bind *:8404
+              stats enable
+              stats uri /
+              stats refresh 5s
+      notify: Reiniciar haproxy
+
+    - name: haproxy arrancado
+      ansible.builtin.service:
+        name: haproxy
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reiniciar haproxy
+      ansible.builtin.service:
+        name: haproxy
+        state: restarted

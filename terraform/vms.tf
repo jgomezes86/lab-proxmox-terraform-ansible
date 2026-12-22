@@ -4,7 +4,7 @@ resource "proxmox_virtual_environment_vm" "web" {
   name            = each.key
   node_name       = each.value.node
   vm_id           = each.value.vm_id
-  tags            = ["terraform", "web"]
+  tags            = ["terraform", each.value.role]
   migrate         = true # cambiar node_name migra la VM en lugar de recrearla
   stop_on_destroy = true # la imagen no lleva qemu-guest-agent
 
